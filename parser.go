@@ -3,14 +3,15 @@ package main
 import (
 	"fmt"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/yaml"
 )
 
-func parseManifest(data []byte) (Workload, error) {
-	var workload Workload
-	err := yaml.Unmarshal(data, &workload)
+func parseResource(data []byte) (unstructured.Unstructured, error) {
+	var resource unstructured.Unstructured
+	err := yaml.Unmarshal(data, &resource)
 	if err != nil {
-		return Workload{}, fmt.Errorf("failed to parse manifest: %w", err)
+		return unstructured.Unstructured{}, fmt.Errorf("failed to parse manifest: %w", err)
 	}
-	return workload, nil
+	return resource, nil
 }

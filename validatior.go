@@ -1,29 +1,41 @@
 package main
 
-import "errors"
+import (
+	"errors"
+	"fmt"
 
-func (w Workload) validate() []error {
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+)
+
+func validateReplicas(resource unstructured.Unstructured) error {
+	replica, _, err := unstructured.NestedInt64(resource.Object, "spec", "replicas")
+	if err != nil {
+		return fmt.Errorf("invalid spec.replicas: %w", err)
+	}
+	if replica < 0 {
+		return errors.New("Replicas should be greater 0")
+	}
+	return nil
+}
+
+func validateResource(resource unstructured.Unstructured) []error {
 	validationErrors := make([]error, 0)
-
-	if w.APIVersion == "" {
+	kind := resource.GetKind()
+	if resource.GetAPIVersion() == "" {
 		validationErrors = append(validationErrors, errors.New("apiVersion is required"))
 	}
-
-	if w.Kind == "" {
+	if resource.GetKind() == "" {
 		validationErrors = append(validationErrors, errors.New("kind is required"))
 	}
-
-	if w.Metadata.Name == "" {
+	if resource.GetName() == "" && resource.GetGenerateName() == "" {
 		validationErrors = append(validationErrors, errors.New("metadata.name is required"))
 	}
+	if resource.GetAPIVersion() == "apps/v1" &&
+		(kind == "Deployment" || kind == "StatefulSet") {
 
-	if w.Metadata.Namespace == "" {
-		validationErrors = append(validationErrors, errors.New("metadata.namespace is required"))
+		if err := validateReplicas(resource); err != nil {
+			validationErrors = append(validationErrors, err)
+		}
 	}
-
-	if w.Spec.Replicas != nil && *w.Spec.Replicas < 0 {
-		validationErrors = append(validationErrors, errors.New("spec.replicas cannot be negative"))
-	}
-
 	return validationErrors
 }
