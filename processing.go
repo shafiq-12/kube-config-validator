@@ -2,23 +2,26 @@ package main
 
 import (
 	"os"
-
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
-func processManifest(path string) (unstructured.Unstructured, []error, error) {
-
+func processManifest(path string) ([]ValidationResult, error) {
+	results := make([]ValidationResult, 0)
 	data, err := os.ReadFile(path)
 
 	if err != nil {
-		return unstructured.Unstructured{}, nil, err
+		return []ValidationResult{}, err
 	}
-	resource, err := parseResource(data)
+	resources, err := parseResources(data)
 	if err != nil {
-		return unstructured.Unstructured{}, nil, err
+		return []ValidationResult{}, err
 	}
-
-	validationErrors := validateResource(resource)
-	return resource, validationErrors, nil
+	for _, resource := range resources {
+		result := ValidationResult{
+			Resource:         resource,
+			ValidationErrors: validateResource(resource),
+		}
+		results = append(results, result)
+	}
+	return results, nil
 
 }

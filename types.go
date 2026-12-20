@@ -1,17 +1,8 @@
 package main
 
-type Metadata struct {
-	Name      string `json:"name"`
-	Namespace string `json:"namespace"`
-}
+import "k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-type Spec struct {
-	Replicas *int `json:"replicas"`
-}
-
-type Workload struct {
-	APIVersion string   `json:"apiVersion"`
-	Kind       string   `json:"kind"`
-	Metadata   Metadata `json:"metadata"`
-	Spec       Spec     `json:"spec"`
+type ValidationResult struct {
+	Resource         unstructured.Unstructured
+	ValidationErrors []error
 }

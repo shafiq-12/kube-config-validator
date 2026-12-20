@@ -29,9 +29,10 @@ func printManifestReport(resource unstructured.Unstructured, validationErrors []
 	}
 }
 
-func printSummary(totalManifest, validCount, invalidCount, failedCount int) {
+func printSummary(totalFiles, totalResources, validCount, invalidCount, failedCount int) {
 	fmt.Printf("\n=== Validation Summary ===\n\n")
-	fmt.Printf("Total manifests: %d\n", totalManifest)
+	fmt.Printf("Total files: %d\n", totalFiles)
+	fmt.Printf("Total resources: %d\n", totalResources)
 	fmt.Printf("Valid manifests: %d\n", validCount)
 	fmt.Printf("Invalid manifests: %d\n", invalidCount)
 	fmt.Printf("Processing failures: %d\n", failedCount)

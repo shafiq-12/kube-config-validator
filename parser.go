@@ -1,17 +1,38 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"sigs.k8s.io/yaml"
+	kyaml "k8s.io/apimachinery/pkg/util/yaml"
 )
 
-func parseResource(data []byte) (unstructured.Unstructured, error) {
-	var resource unstructured.Unstructured
-	err := yaml.Unmarshal(data, &resource)
-	if err != nil {
-		return unstructured.Unstructured{}, fmt.Errorf("failed to parse manifest: %w", err)
+func parseResources(data []byte) ([]unstructured.Unstructured, error) {
+	resources := make([]unstructured.Unstructured, 0)
+	reader := bytes.NewReader(data)
+
+	decoder := kyaml.NewYAMLOrJSONDecoder(reader, 4096)
+
+	for {
+		var resource unstructured.Unstructured
+		err := decoder.Decode(&resource)
+
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode resource: %w", err)
+		}
+		if resource.Object == nil {
+			continue
+		}
+		resources = append(resources, resource)
 	}
-	return resource, nil
+	if len(resources) == 0 {
+		return nil, errors.New("no Kubernetes resources found in file")
+	}
+	return resources, nil
 }

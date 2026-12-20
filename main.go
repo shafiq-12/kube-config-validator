@@ -4,27 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 )
-
-func scanManifests(path string) ([]string, error) {
-	files := make([]string, 0)
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return nil, err
-	}
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		ext := filepath.Ext(entry.Name())
-		if ext == ".yaml" || ext == ".yml" {
-			files = append(files, filepath.Join(path, entry.Name()))
-		}
-	}
-	return files, nil
-
-}
 
 func main() {
 	file := flag.String("file", "", "Path to manifest")
@@ -36,6 +16,7 @@ func main() {
 	validCount := 0
 	invalidCount := 0
 	failedCount := 0
+	totalResources := 0
 
 	if *file != "" && *dir != "" {
 		fmt.Println("Please specify either -file or -dir, not both")
@@ -59,22 +40,25 @@ func main() {
 	}
 
 	for _, file := range files {
-		workload, validationErrors, err := processManifest(file)
+		results, err := processManifest(file)
 		if err != nil {
 			fmt.Printf("\n%s: %v\n", file, err)
 			failedCount++
 			continue
 		}
-		if len(validationErrors) > 0 {
-			invalidCount++
-		} else {
-			validCount++
-		}
+		totalResources += len(results)
 		fmt.Printf("\n=== %s ===\n", file)
-		printManifestReport(workload, validationErrors)
+		for _, result := range results {
+
+			if len(result.ValidationErrors) > 0 {
+				invalidCount++
+			} else {
+				validCount++
+			}
+			printManifestReport(result.Resource, result.ValidationErrors)
+		}
 	}
-	totalManifest := len(files)
-	printSummary(totalManifest, validCount, invalidCount, failedCount)
+	printSummary(len(files), totalResources, validCount, invalidCount, failedCount)
 	if len(files) == 0 {
 		fmt.Println("No YAML manifests found")
 		os.Exit(1)
